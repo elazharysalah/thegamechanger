@@ -1,0 +1,76 @@
+# Dependencies
+node_modules/
+*/node_modules/
+**/node_modules/
+app1-basic-auth/node_modules/
+app2-rbac/node_modules/
+app3-api-protection/node_modules/
+app4-social-login/node_modules/
+app5-sso-demo/node_modules/
+app6-admin-api/node_modules/
+
+# Environment files (keep .env.example)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Build outputs
+dist/
+build/
+*/dist/
+*/build/
+**/dist/
+**/build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor/IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Docker volumes data
+keycloak_data/
+postgres_data/
+data/
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Cache
+.cache/
+.eslintcache
+.parcel-cache/
+*.tsbuildinfo
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Package manager locks (optional - uncomment if you want to ignore)
+# package-lock.json
+# yarn.lock
+
+# Vite
+*.local
+
+# Debug
+.debug/

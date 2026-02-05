@@ -1,0 +1,190 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # Keycloak Server
+  # ============================================
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: keycloak-server
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      - KC_HTTP_RELATIVE_PATH=/
+      - KC_HOSTNAME_STRICT=false
+      - KC_HTTP_ENABLED=true
+    command: start-dev
+    ports:
+      - "8080:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    networks:
+      - keycloak-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # ============================================
+  # App 1: Basic Authentication
+  # ============================================
+  app1-basic-auth:
+    build:
+      context: ./app1-basic-auth
+      dockerfile: Dockerfile
+    container_name: app1-basic-auth
+    ports:
+      - "3000:80"
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+  # ============================================
+  # App 2: Role-Based Access Control
+  # ============================================
+  app2-frontend:
+    build:
+      context: ./app2-rbac
+      dockerfile: Dockerfile
+      target: frontend
+    container_name: app2-frontend
+    ports:
+      - "3001:80"
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+  app2-backend:
+    build:
+      context: ./app2-rbac
+      dockerfile: Dockerfile
+      target: backend
+    container_name: app2-backend
+    ports:
+      - "3010:3010"
+    environment:
+      - KEYCLOAK_URL=http://keycloak:8080
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+  # ============================================
+  # App 3: API Protection
+  # ============================================
+  app3-frontend:
+    build:
+      context: ./app3-api-protection
+      dockerfile: Dockerfile
+      target: frontend
+    container_name: app3-frontend
+    ports:
+      - "3002:80"
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+  app3-backend:
+    build:
+      context: ./app3-api-protection
+      dockerfile: Dockerfile
+      target: backend
+    container_name: app3-backend
+    ports:
+      - "3020:3020"
+    environment:
+      - KEYCLOAK_URL=http://keycloak:8080
+      - CLIENT_SECRET=${APP3_CLIENT_SECRET:-your-client-secret-here}
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+  # ============================================
+  # App 4: Social Login
+  # ============================================
+  app4-social-login:
+    build:
+      context: ./app4-social-login
+      dockerfile: Dockerfile
+    container_name: app4-social-login
+    ports:
+      - "3003:80"
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+  # ============================================
+  # App 5: SSO Demo - Portal A
+  # ============================================
+  app5-portal-a:
+    build:
+      context: ./app5-sso-demo/portal-a
+      dockerfile: Dockerfile
+    container_name: app5-portal-a
+    ports:
+      - "3004:80"
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+  # ============================================
+  # App 5: SSO Demo - Portal B
+  # ============================================
+  app5-portal-b:
+    build:
+      context: ./app5-sso-demo/portal-b
+      dockerfile: Dockerfile
+    container_name: app5-portal-b
+    ports:
+      - "3005:80"
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+  # ============================================
+  # App 6: Admin API
+  # ============================================
+  app6-frontend:
+    build:
+      context: ./app6-admin-api
+      dockerfile: Dockerfile
+      target: frontend
+    container_name: app6-frontend
+    ports:
+      - "3006:80"
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+  app6-backend:
+    build:
+      context: ./app6-admin-api
+      dockerfile: Dockerfile
+      target: backend
+    container_name: app6-backend
+    ports:
+      - "3060:3060"
+    environment:
+      - KEYCLOAK_URL=http://keycloak:8080
+      - ADMIN_CLIENT_SECRET=${ADMIN_CLIENT_SECRET:-your-client-secret-here}
+    depends_on:
+      - keycloak
+    networks:
+      - keycloak-network
+
+networks:
+  keycloak-network:
+    driver: bridge
+
+volumes:
+  keycloak_data:
